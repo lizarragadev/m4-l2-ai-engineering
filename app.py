@@ -23,7 +23,7 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="OrbitAir API", version=APP_VERSION,
-              description="API de demostración: agente de vuelos con autenticación y streaming.",
+              description="API de demostración: agente de vuelos con autenticación, streaming y adaptador de voz.",
               lifespan=lifespan)
 registrar_manejadores(app)
 app.include_router(router)

@@ -104,3 +104,7 @@ Los errores de aplicación usan `{"error":{"codigo":"...","mensaje":"...","reque
 ## Extensión M4 L2 · Deploy
 
 Los archivos adicionales de Docker, Railway, GitHub Actions, configuración tipada, smoke tests y rollback se explican en [README_M4_L2.md](README_M4_L2.md). La guía de speaker para los cuatro videos de deploy se encuentra en `GUIA_SPEAKER_L2.md`.
+
+## M4 L5 · Voz con ElevenLabs Agents
+
+La extensión de voz agrega el endpoint OpenAI-compatible `/v1/chat/completions` con SSE, métricas de latencia en `/metrics`, consulta de equipaje y scripts para crear el agente y cargar la Knowledge Base. Consulta `README_M4_L5.md` y `00_PREPARACION_M4_L5.md` para preparar el despliegue y grabar los tres videos.

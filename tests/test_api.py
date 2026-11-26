@@ -27,3 +27,66 @@ def test_consulta_end_to_end_mock():
         assert response.status_code == 200
         assert response.json()["derivado"] is True
         assert "OA1203" in response.json()["respuesta"]
+
+
+def test_chat_completions_sse_for_elevenlabs():
+    with TestClient(app) as client:
+        response = client.post(
+            "/v1/chat/completions",
+            headers={"Authorization": f"Bearer {KEY}"},
+            json={"model": "gpt-4.1-mini", "stream": True,
+                  "messages": [{"role": "user", "content": "¿Cómo viene el vuelo OA1203?"}]},
+        )
+        assert response.status_code == 200
+        assert response.headers["content-type"].startswith("text/event-stream")
+        assert '"object": "chat.completion.chunk"' in response.text
+        assert "OA1203" in response.text
+        assert "data: [DONE]" in response.text
+
+
+def test_metrics_endpoint_requires_auth_and_returns_percentiles():
+    with TestClient(app) as client:
+        denied = client.get("/metrics")
+        assert denied.status_code == 401
+        response = client.get("/metrics", headers={"Authorization": f"Bearer {KEY}"})
+        assert response.status_code == 200
+        datos = response.json()
+        assert datos["unidad"] == "ms"
+        assert "p50" in datos["ttft"]
+        assert "p95" in datos["duracion_turno"]
+
+
+def test_equipaje_autorizado_para_lucia():
+    with TestClient(app) as client:
+        response = client.post(
+            "/v1/chat/completions",
+            headers={"Authorization": f"Bearer {KEY}"},
+            json={"stream": True,
+                  "messages": [{"role": "user", "content": "¿Dónde está mi valija OA-582331?"}]},
+        )
+        assert response.status_code == 200
+        assert "OA-582331" in response.text
+        assert "tránsito." in response.text
+
+
+def test_equipaje_no_se_comparte_entre_pasajeros():
+    with TestClient(app) as client:
+        response = client.post(
+            "/v1/chat/completions",
+            headers={"Authorization": "Bearer oa_andres_demo_2026_key_2c8d54"},
+            json={"stream": True,
+                  "messages": [{"role": "user", "content": "¿Dónde está la valija OA-582331?"}]},
+        )
+        assert response.status_code == 200
+        assert "autorización" in response.text
+
+
+def test_chat_completions_rejects_non_streaming_mode():
+    with TestClient(app) as client:
+        response = client.post(
+            "/v1/chat/completions",
+            headers={"Authorization": f"Bearer {KEY}"},
+            json={"stream": False, "messages": [{"role": "user", "content": "Hola, OrbitAir"}]},
+        )
+        assert response.status_code == 400
+        assert response.json()["error"]["codigo"] == "STREAM_REQUERIDO"

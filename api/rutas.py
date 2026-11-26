@@ -83,3 +83,47 @@ def stream_tokens(mensaje: str, cliente: dict = Depends(obtener_cliente),
             yield evento_sse("error", {"error": {"codigo": error.codigo, "mensaje": error.mensaje}})
     return StreamingResponse(generar_tokens(), media_type="text/event-stream",
                              headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
+
+
+@router.post("/v1/chat/completions")
+def chat_completions_compatible(payload: dict, cliente: dict = Depends(obtener_cliente),
+                               servicio=Depends(obtener_servicio)):
+    """Contrato Chat Completions en SSE requerido por ElevenLabs Custom LLM."""
+    import time
+    from api.metricas import registrar_turno
+    from api.voz import generar_chunks
+
+    if payload.get("stream") is False:
+        raise ErrorHTTP(400, "STREAM_REQUERIDO", "Este endpoint requiere stream=true.")
+    messages = payload.get("messages")
+    if not isinstance(messages, list):
+        raise ErrorHTTP(400, "MENSAJES_INVALIDOS", "El campo messages debe ser una lista.")
+
+    inicio = time.perf_counter()
+
+    def generar():
+        primer_token = None
+        try:
+            for paquete in generar_chunks(servicio, messages, cliente["pasajero_id"]):
+                if '"content"' in paquete and primer_token is None:
+                    primer_token = time.perf_counter()
+                yield paquete
+            fin = time.perf_counter()
+            ttft = ((primer_token or fin) - inicio) * 1000
+            registrar_turno(ttft, (fin - inicio) * 1000)
+        except Exception as exc:
+            error = traducir_error(exc)
+            payload_error = {"error": {"message": error.mensaje, "type": "server_error",
+                                        "code": error.codigo}}
+            yield f"data: {json.dumps(payload_error, ensure_ascii=False)}\n\n"
+            yield "data: [DONE]\n\n"
+
+    return StreamingResponse(generar(), media_type="text/event-stream",
+                             headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
+
+
+@router.get("/metrics", tags=["Observabilidad"])
+def metrics(cliente: dict = Depends(obtener_cliente)):
+    """Resumen JSON de latencia del proceso para la demostración del módulo."""
+    from api.metricas import resumen_metricas
+    return resumen_metricas()
