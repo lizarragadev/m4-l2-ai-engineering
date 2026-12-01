@@ -1,6 +1,7 @@
 import logging
 import os
 import httpx
+import pytest
 from fastapi.testclient import TestClient
 from openai import RateLimitError
 
@@ -95,20 +96,33 @@ def test_chat_completions_rejects_non_streaming_mode():
         assert response.json()["error"]["codigo"] == "STREAM_REQUERIDO"
 
 
-def test_chat_completions_logs_provider_error_without_response_body(monkeypatch, caplog):
+@pytest.mark.parametrize(
+    "error_body",
+    [
+        {
+            "error": {
+                "code": "insufficient_quota",
+                "type": "insufficient_quota",
+                "message": "detalle privado de prueba",
+            }
+        },
+        {
+            "code": "insufficient_quota",
+            "type": "insufficient_quota",
+            "message": "detalle privado de prueba",
+        },
+    ],
+)
+def test_chat_completions_logs_provider_error_without_response_body(
+    monkeypatch, caplog, error_body
+):
     def fallar(*args, **kwargs):
         request = httpx.Request("POST", "https://api.openai.com/v1/chat/completions")
         response = httpx.Response(429, request=request)
         raise RateLimitError(
             "detalle privado de prueba",
             response=response,
-            body={
-                "error": {
-                    "code": "insufficient_quota",
-                    "type": "insufficient_quota",
-                    "message": "detalle privado de prueba",
-                }
-            },
+            body=error_body,
         )
 
     monkeypatch.setattr("api.voz.generar_chunks", fallar)

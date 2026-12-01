@@ -124,6 +124,8 @@ def chat_completions_compatible(payload: dict, cliente: dict = Depends(obtener_c
         except Exception as exc:
             body = getattr(exc, "body", None)
             provider_error = body.get("error") if isinstance(body, dict) else None
+            if not isinstance(provider_error, dict):
+                provider_error = body if isinstance(body, dict) else {}
             provider_code = provider_error.get("code") if isinstance(provider_error, dict) else None
             provider_type = provider_error.get("type") if isinstance(provider_error, dict) else None
             if not isinstance(provider_code, str):
