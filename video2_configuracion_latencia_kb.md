@@ -4,20 +4,22 @@
 
 **Objetivo:** adaptar la respuesta al canal de voz, medir TTFT y duración de turno, y separar el conocimiento estable de los datos dinámicos.
 
+**Guion completo para leer:** [Video 2 en GUIONES_M4_L5_VOICE_AGENTS.md](./GUIONES_M4_L5_VOICE_AGENTS.md#video-2--configuraci%C3%B3n-del-agente-latencia-y-knowledge-base). Este archivo conserva los pasos técnicos y criterios de observación del demo.
+
 ## 1. Escribir para el oído (2 min)
 
-**Mostrar:** configuración del agente y la sección de prompt. Comparar una respuesta larga con una instrucción de voz concisa.
+**Mostrar:** vista previa del agente. Comparar dos formas de pedir la misma consulta: primero solicitar detalles y luego pedir una respuesta breve.
 
 **Decir:**
 
-“Una respuesta que se entiende bien en una pantalla puede ser incómoda cuando alguien la escucha. En voz conviene empezar por la respuesta, usar frases cortas y no enumerar demasiadas opciones. La regla de negocio no cambia; cambia la forma de expresarla.”
+“Una respuesta que se entiende bien en una pantalla puede ser incómoda cuando alguien la escucha. En voz conviene empezar por la respuesta, usar frases cortas y no enumerar demasiadas opciones. En esta prueba no cambiamos el prompt ni el backend: variamos la forma de preguntar para observar el estilo que devuelve el agente.”
 
 Hacer dos consultas de texto desde el panel o el widget:
 
 - “¿Cómo viene mi vuelo OA1203? Dame todos los detalles.”
 - “¿Cómo viene mi vuelo OA1203? Respóndeme brevemente.”
 
-**Qué debería observarse:** ambas respuestas conservan los mismos datos verificados, pero la segunda es más directa y fácil de escuchar. No afirmar que la duración será siempre igual: depende del modelo, la red y el turno.
+**Qué debería observarse:** ambas respuestas conservan los mismos datos verificados, pero la segunda es más directa y fácil de escuchar. El proyecto aplica una instrucción de voz en el backend durante ambas consultas. No afirmar que la duración será siempre igual: depende del modelo, la red y el turno.
 
 Mostrar el primer mensaje del agente y el límite de duración de conversación configurado en ElevenLabs. No fijar un límite arbitrario si no forma parte del ejercicio.
 
@@ -89,4 +91,4 @@ Preguntar por voz:
 
 ## 5. Cierre (30 s)
 
-“En voz importa tanto qué responde el agente como cuándo empieza a responder. La Knowledge Base aporta información estable; OrbitAir conserva los datos dinámicos y las validaciones. En el último video sumaremos una capa de guardrails y veremos cómo llevar el mismo agente a telefonía y WhatsApp.”
+“En voz importa tanto qué responde el agente como cuándo empieza a responder. La Knowledge Base aporta información estable; OrbitAir conserva los datos dinámicos y las validaciones. La configuración mejora la experiencia de conversación, pero no reemplaza las herramientas ni los controles del backend.”

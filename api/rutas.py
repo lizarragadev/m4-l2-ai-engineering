@@ -6,6 +6,7 @@ from api.dependencias import obtener_cliente, obtener_servicio, obtener_sesion
 from api.agente import ejecutar_agente
 from api.streaming import evento_sse, correr_en_hilo, iterar_eventos
 from api.errores_http import ErrorHTTP, traducir_error
+from api.observabilidad import actualizar_traza, trazar_turno
 
 router = APIRouter()
 
@@ -103,20 +104,33 @@ def chat_completions_compatible(payload: dict, cliente: dict = Depends(obtener_c
 
     def generar():
         primer_token = None
-        try:
-            for paquete in generar_chunks(servicio, messages, cliente["pasajero_id"]):
-                if '"content"' in paquete and primer_token is None:
-                    primer_token = time.perf_counter()
-                yield paquete
-            fin = time.perf_counter()
-            ttft = ((primer_token or fin) - inicio) * 1000
-            registrar_turno(ttft, (fin - inicio) * 1000)
-        except Exception as exc:
-            error = traducir_error(exc)
-            payload_error = {"error": {"message": error.mensaje, "type": "server_error",
-                                        "code": error.codigo}}
-            yield f"data: {json.dumps(payload_error, ensure_ascii=False)}\n\n"
-            yield "data: [DONE]\n\n"
+        with trazar_turno(len(messages)) as traza:
+            try:
+                for paquete in generar_chunks(servicio, messages, cliente["pasajero_id"]):
+                    if '"content"' in paquete and primer_token is None:
+                        primer_token = time.perf_counter()
+                    yield paquete
+                fin = time.perf_counter()
+                ttft = ((primer_token or fin) - inicio) * 1000
+                duracion = (fin - inicio) * 1000
+                registrar_turno(ttft, duracion)
+                actualizar_traza(traza, output={
+                    "status": "ok",
+                    "ttft_ms": round(ttft, 2),
+                    "duration_ms": round(duracion, 2),
+                })
+            except Exception as exc:
+                error = traducir_error(exc)
+                actualizar_traza(
+                    traza,
+                    level="ERROR",
+                    status_message=error.codigo,
+                    output={"status": "error", "error_code": error.codigo},
+                )
+                payload_error = {"error": {"message": error.mensaje, "type": "server_error",
+                                            "code": error.codigo}}
+                yield f"data: {json.dumps(payload_error, ensure_ascii=False)}\n\n"
+                yield "data: [DONE]\n\n"
 
     return StreamingResponse(generar(), media_type="text/event-stream",
                              headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})

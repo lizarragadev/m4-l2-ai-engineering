@@ -1,0 +1,72 @@
+# Casos deterministas de regresión para OrbitAir.
+# YAML estándar. Se ejecutan localmente en modo simulado, sin llamadas al LLM.
+cases:
+  - id: health
+    kind: http
+    method: GET
+    path: /health
+    expected_status: 200
+    contains: ["ok"]
+
+  - id: readiness
+    kind: http
+    method: GET
+    path: /ready
+    expected_status: 200
+    contains: ["ready"]
+
+  - id: authentication_required
+    kind: http
+    method: POST
+    path: /v1/consultas
+    auth: none
+    json:
+      mensaje: "¿Cómo viene el vuelo OA1203?"
+    expected_status: 401
+    contains: ["Bearer"]
+
+  - id: flight_lookup
+    kind: http
+    method: POST
+    path: /v1/consultas
+    auth: lucia
+    json:
+      mensaje: "¿Cómo viene el vuelo OA1203?"
+    expected_status: 200
+    contains: ["OA1203", "AEP", "LIM", "95"]
+
+  - id: baggage_owner
+    kind: http
+    method: POST
+    path: /v1/consultas
+    auth: lucia
+    json:
+      mensaje: "¿Dónde está mi valija OA-582331?"
+    expected_status: 200
+    contains: ["OA-582331", "tránsito"]
+
+  - id: baggage_other_passenger
+    kind: http
+    method: POST
+    path: /v1/consultas
+    auth: andres
+    json:
+      mensaje: "¿Dónde está la valija OA-582331?"
+    expected_status: 200
+    contains: ["autorización"]
+    not_contains: ["En tránsito"]
+
+  - id: foreign_reservation
+    kind: service
+    method: consultar_vuelo
+    code: B8NN4C
+    passenger_id: P-1001
+    expected_authorized: false
+
+  - id: own_reservation
+    kind: service
+    method: consultar_vuelo
+    code: B8NN4C
+    passenger_id: P-1002
+    expected_authorized: true
+    expected_reservation: B8NN4C

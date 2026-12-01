@@ -6,3 +6,6 @@ __pycache__/
 .DS_Store
 .railway/
 .cache-demo-marker
+
+# IDs de tests creados en el workspace de ElevenLabs
+evals/.simulation_ids.json

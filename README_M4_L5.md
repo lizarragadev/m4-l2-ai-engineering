@@ -2,6 +2,8 @@
 
 Extensión del servicio OrbitAir de M4 L1/L2 para conectarlo a ElevenLabs Agents mediante Custom LLM. No se reemplaza FastAPI ni se crea otro backend.
 
+Este README reúne los pasos técnicos de preparación. El parlamento completo, listo para leer durante la grabación, está en [GUIONES_M4_L5_VOICE_AGENTS.md](./GUIONES_M4_L5_VOICE_AGENTS.md); allí las indicaciones de pantalla están separadas del texto hablado.
+
 ## Qué agrega esta versión
 
 - `POST /v1/chat/completions`: endpoint compatible con Chat Completions y Server-Sent Events (SSE), con autenticación Bearer.
@@ -107,6 +109,8 @@ En ElevenLabs configura Custom LLM con la URL `https://TU-DOMINIO.up.railway.app
 
 ## Video 2: latencia y Knowledge Base
 
+Para el texto completo de grabación, consulta [GUIONES_M4_L5_VOICE_AGENTS.md](./GUIONES_M4_L5_VOICE_AGENTS.md). Los siguientes comandos son solo los pasos técnicos del demo.
+
 Ejecuta:
 
 ```bash
@@ -120,7 +124,9 @@ El endpoint `/metrics` devuelve muestras acumuladas en memoria del proceso. Si R
 
 ## Video 3: guardrails y canales
 
-El script de creación habilita Focus y Prompt Injection cuando crea o actualiza el agente. En el panel, abre Security y revisa esas protecciones. Para la demostración de Custom Guardrail crea una regla temporal, prueba primero una política demasiado amplia que bloquee pedir un código de reserva y un nombre, y reemplázala por una regla acotada que bloquee solicitar o repetir números completos de tarjeta, CVV, PIN y contraseñas. Usa modo `blocking` y acción `end_call` para que el efecto sea visible en la demo. Desactiva o elimina la regla experimental al terminar.
+El parlamento completo para leer está en [GUIONES_M4_L5_VOICE_AGENTS.md](./GUIONES_M4_L5_VOICE_AGENTS.md).
+
+En el agente actual, abre `https://elevenlabs.io/app/agents`, selecciona `OrbitAir · Agente de voz` y entra a `Configuración` > `Seguridad`. La pantalla muestra controles de autenticación, lista de permitidos y sobrescrituras; no muestra un editor de reglas personalizadas. No intentes crear una regla que no aparece en la interfaz. El script envía la configuración de Focus y Prompt Injection; para mostrar las instrucciones de seguridad del backend, consulta `api/voz.py` y `api/dependencias.py`.
 
 La configuración de telefonía y WhatsApp se muestra en el panel. No son necesarias para probar los tres videos si no tienes números o cuentas disponibles.
 
