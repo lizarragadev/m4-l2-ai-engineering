@@ -110,3 +110,39 @@ def test_chat_completions_logs_provider_error_without_response_body(monkeypatch,
     assert response.status_code == 200
     assert "RuntimeError" in caplog.text
     assert "detalle privado de prueba" not in caplog.text
+
+
+def test_chat_completions_ends_langfuse_span_without_context_manager(monkeypatch):
+    class Span:
+        def __init__(self):
+            self.updated = False
+            self.ended = False
+
+        def update(self, **kwargs):
+            self.updated = True
+
+        def end(self):
+            self.ended = True
+
+    class Client:
+        def __init__(self):
+            self.span = Span()
+
+        def start_observation(self, **kwargs):
+            return self.span
+
+    langfuse_client = Client()
+    monkeypatch.setattr("langfuse.get_client", lambda: langfuse_client)
+    monkeypatch.setenv("LANGFUSE_PUBLIC_KEY", "test-public-key")
+    monkeypatch.setenv("LANGFUSE_SECRET_KEY", "test-secret-key")
+
+    with TestClient(app) as client:
+        response = client.post(
+            "/v1/chat/completions",
+            headers={"Authorization": f"Bearer {KEY}"},
+            json={"stream": True, "messages": [{"role": "user", "content": "Hola"}]},
+        )
+
+    assert response.status_code == 200
+    assert langfuse_client.span.updated
+    assert langfuse_client.span.ended
