@@ -1,6 +1,8 @@
 import logging
 import os
+import httpx
 from fastapi.testclient import TestClient
+from openai import RateLimitError
 
 # El workflow configura LLM_MODO_SIMULADO=true antes de importar app.
 from app import app
@@ -95,7 +97,19 @@ def test_chat_completions_rejects_non_streaming_mode():
 
 def test_chat_completions_logs_provider_error_without_response_body(monkeypatch, caplog):
     def fallar(*args, **kwargs):
-        raise RuntimeError("detalle privado de prueba")
+        request = httpx.Request("POST", "https://api.openai.com/v1/chat/completions")
+        response = httpx.Response(429, request=request)
+        raise RateLimitError(
+            "detalle privado de prueba",
+            response=response,
+            body={
+                "error": {
+                    "code": "insufficient_quota",
+                    "type": "insufficient_quota",
+                    "message": "detalle privado de prueba",
+                }
+            },
+        )
 
     monkeypatch.setattr("api.voz.generar_chunks", fallar)
     caplog.set_level(logging.ERROR, logger="orbitair")
@@ -108,7 +122,9 @@ def test_chat_completions_logs_provider_error_without_response_body(monkeypatch,
         )
 
     assert response.status_code == 200
-    assert "RuntimeError" in caplog.text
+    assert "RateLimitError" in caplog.text
+    assert "429" in caplog.text
+    assert "insufficient_quota" in caplog.text
     assert "detalle privado de prueba" not in caplog.text
 
 

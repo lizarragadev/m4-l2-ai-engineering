@@ -122,10 +122,21 @@ def chat_completions_compatible(payload: dict, cliente: dict = Depends(obtener_c
                 "duration_ms": round(duracion, 2),
             })
         except Exception as exc:
+            body = getattr(exc, "body", None)
+            provider_error = body.get("error") if isinstance(body, dict) else None
+            provider_code = provider_error.get("code") if isinstance(provider_error, dict) else None
+            provider_type = provider_error.get("type") if isinstance(provider_error, dict) else None
+            if not isinstance(provider_code, str):
+                provider_code = None
+            if not isinstance(provider_type, str):
+                provider_type = None
             logger.error(
-                "Fallo en /v1/chat/completions: tipo=%s status_code=%s",
+                "Fallo en /v1/chat/completions: tipo=%s status_code=%s "
+                "provider_code=%s provider_type=%s",
                 type(exc).__name__,
                 getattr(exc, "status_code", None),
+                provider_code,
+                provider_type,
             )
             error = traducir_error(exc)
             actualizar_traza(
