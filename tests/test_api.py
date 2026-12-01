@@ -1,3 +1,4 @@
+import logging
 import os
 from fastapi.testclient import TestClient
 
@@ -90,3 +91,22 @@ def test_chat_completions_rejects_non_streaming_mode():
         )
         assert response.status_code == 400
         assert response.json()["error"]["codigo"] == "STREAM_REQUERIDO"
+
+
+def test_chat_completions_logs_provider_error_without_response_body(monkeypatch, caplog):
+    def fallar(*args, **kwargs):
+        raise RuntimeError("detalle privado de prueba")
+
+    monkeypatch.setattr("api.voz.generar_chunks", fallar)
+    caplog.set_level(logging.ERROR, logger="orbitair")
+
+    with TestClient(app) as client:
+        response = client.post(
+            "/v1/chat/completions",
+            headers={"Authorization": f"Bearer {KEY}"},
+            json={"stream": True, "messages": [{"role": "user", "content": "Hola"}]},
+        )
+
+    assert response.status_code == 200
+    assert "RuntimeError" in caplog.text
+    assert "detalle privado de prueba" not in caplog.text

@@ -1,4 +1,5 @@
 import json
+import logging
 from fastapi import APIRouter, Depends
 from fastapi.responses import StreamingResponse
 from api.modelos import ConsultaIn, RespuestaOut
@@ -9,6 +10,7 @@ from api.errores_http import ErrorHTTP, traducir_error
 from api.observabilidad import actualizar_traza, trazar_turno
 
 router = APIRouter()
+logger = logging.getLogger("orbitair")
 
 
 @router.post("/v1/consultas", response_model=RespuestaOut)
@@ -120,6 +122,11 @@ def chat_completions_compatible(payload: dict, cliente: dict = Depends(obtener_c
                     "duration_ms": round(duracion, 2),
                 })
             except Exception as exc:
+                logger.error(
+                    "Fallo en /v1/chat/completions: tipo=%s status_code=%s",
+                    type(exc).__name__,
+                    getattr(exc, "status_code", None),
+                )
                 error = traducir_error(exc)
                 actualizar_traza(
                     traza,
